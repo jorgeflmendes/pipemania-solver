@@ -35,14 +35,6 @@ Given a square grid of pipe pieces, the solver must rotate each piece so that:
 
 Each instance is assumed to have a unique solution, matching the original assignment constraints.
 
-## Highlights
-
-- Modular package structure with solver logic split by responsibility
-- Backward-compatible CLI via `python pipe.py`
-- Reproducible reference test suite
-- GitHub Actions CI ready for `push` and `pull_request`
-- Clean English naming across code, tests, and documentation
-
 ## Repository Structure
 
 ```text
