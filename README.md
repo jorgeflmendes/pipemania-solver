@@ -42,23 +42,25 @@ reasoning, and automated puzzle solving.
 
 ## Architecture
 
-```text
-Input board
-    |
-    v
-Parse + domain initialization
-    |
-    v
-Constraint propagation
-    |
-    +-- solved ----------> output
-    |
-    `-- unresolved -----> state-space search -> output
+```mermaid
+flowchart LR
+    INPUT["Input board"] --> PARSE["Parser / CLI"]
+    PARSE --> BOARD["Board domain model"]
+    BOARD --> PROP["Constraint propagation"]
+    PROP --> SOLVED{"Solved?"}
+    SOLVED -- "yes" --> OUTPUT["Canonical output"]
+    SOLVED -- "no" --> SEARCH["State-space search"]
+    SEARCH --> PROP
+
+    BOARD --> VIS["Optional visualizer"]
 ```
 
 `pipemania/board.py` owns board state and propagation,
 `pipemania/problem.py` integrates the domain with search, and
 `pipemania/cli.py` handles input and output.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the solver flow, domain
+model, search boundary, and diagnostics surface.
 
 ## Tech Stack
 
