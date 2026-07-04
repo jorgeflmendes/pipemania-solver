@@ -1,139 +1,137 @@
 # PipeMania Solver
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-black.svg)](.github/workflows/workflow.yml)
-[![NumPy](https://img.shields.io/badge/dependency-NumPy-013243.svg)](https://numpy.org/)
+> A constraint-propagation and state-space search solver with regression tests and visual diagnostics.
 
-A Python implementation of the **Pipe Mania / Pipe Dream** solver developed for the **Artificial Intelligence course at Instituto Superior Tecnico (IST)**.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
+[![CI](https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml/badge.svg)](https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-### Topics 
-`artificial-intelligence`, `search-algorithms`, `constraint-satisfaction`, `python`, `numpy`, `pipe-mania`, `puzzle-solver`, `ist`
+PipeMania Solver models the Pipe Mania puzzle as a search problem. Constraint
+propagation eliminates impossible orientations before branching, while compact
+board and problem abstractions keep the search logic testable and separate
+from the command-line interface.
 
-The project models the puzzle as a search problem and combines **constraint propagation**, **state-space search**, and **lightweight heuristics** to solve square instances from standard input and print a valid board configuration to standard output.
-
-## Showcase
-
-![10x10 Preprocessing Pipeline](media/showcase/demo-preprocessing-pipeline-10x10.png)
-
-The preprocessing visualization uses:
-
-- green tiles for fixed decisions;
-- amber tiles for constrained but not yet fully fixed pieces;
-- dark placeholders for still-unrestricted pieces.
-
-![Input 15x15 Board](media/showcase/demo-input-15x15.png)
-
-![Solved 15x15 Board](media/showcase/demo-solved-15x15.png)
+![10x10 preprocessing pipeline](media/showcase/demo-preprocessing-pipeline-10x10.png)
 
 ## Overview
 
-Given a square grid of pipe pieces, the solver must rotate each piece so that:
+Given a square grid of pipe pieces, the solver rotates every piece so adjacent
+endpoints connect, no pipe exits the board, and the resulting network is
+leak-free. The implementation prioritizes deterministic preprocessing before
+state-space search to reduce the number of branches explored.
 
-- all adjacent pipe endpoints are consistently connected;
-- no pipe points outside the board;
-- the final layout forms a leak-free valid solution.
+The project demonstrates problem formulation, domain-specific constraint
+reasoning, search integration, regression testing, and visual debugging.
 
-Each instance is assumed to have a unique solution, matching the original assignment constraints.
+## Academic Context
+
+This project was developed as part of the **Artificial Intelligence** course
+unit at **Instituto Superior Técnico, University of Lisbon**.
+
+This project explores search algorithms, state-space modelling, heuristic
+reasoning, and automated puzzle solving.
+
+## Key Features
+
+- Board-domain constraint propagation
+- State-space search over unresolved orientations
+- Boundary and adjacency consistency checks
+- Compatibility CLI for standard-input assignment fixtures
+- Automated regression tests
+- Optional board visualizer and preprocessing diagnostics
+
+## Architecture
+
+```text
+Input board
+    |
+    v
+Parse + domain initialization
+    |
+    v
+Constraint propagation
+    |
+    +-- solved ----------> output
+    |
+    `-- unresolved -----> state-space search -> output
+```
+
+`pipemania/board.py` owns board state and propagation,
+`pipemania/problem.py` integrates the domain with search, and
+`pipemania/cli.py` handles input and output.
+
+## Tech Stack
+
+- Python 3.10+
+- NumPy
+- pytest
+- GitHub Actions
 
 ## Repository Structure
 
 ```text
 .
-├── .github/workflows/        # Continuous integration
-├── media/                    # README images
-├── pipemania/
-│   ├── board.py              # Board model and constraint propagation
-│   ├── cli.py                # Command-line entrypoint
-│   ├── constants.py          # Encoded piece and direction constants
-│   ├── logic.py              # Orientation and conversion helpers
-│   ├── problem.py            # Search problem and solver orchestration
-│   └── __init__.py
-├── tests/
-│   ├── fixtures/             # Reference input/output regression data
-│   └── test_solver.py        # Automated regression checks
-├── visualizer/               # Optional board visualization utility
-├── pipe.py                   # Compatibility wrapper
-├── pyproject.toml            # Project metadata and test configuration
-├── search.py                 # Course-provided search utilities
-└── utils.py                  # Course-provided helper utilities
+|-- pipemania/             # Solver package
+|-- tests/
+|   |-- fixtures/          # Reference input/output cases
+|   `-- test_solver.py     # Regression suite
+|-- visualizer/            # Optional board rendering
+|-- media/showcase/        # README visuals
+|-- pipe.py                # Compatibility entrypoint
+|-- search.py              # Course-provided search utilities
+`-- pyproject.toml
 ```
 
-## Installation
+## Getting Started
 
 ```bash
-python -m pip install -e .[dev]
+git clone https://github.com/jorgeflmendes/pipemania-solver.git
+cd pipemania-solver
+python -m pip install -e ".[dev]"
 ```
 
-If you only want the runtime dependency:
-
-```bash
-python -m pip install -e .
-```
-
-## Usage
-
-Run the solver with an input file redirected to standard input:
+Run the solver with a fixture:
 
 ```bash
 python pipe.py < tests/fixtures/inputs/test-01.txt
 ```
 
-Example input:
+Each cell uses a two-character piece/orientation token. The supported piece
+families are lock (`F`), junction (`B`), turn (`V`), and straight (`L`).
 
-```text
-FB VC
-FC FC
-```
-
-Example output:
-
-```text
-VB VE
-FC FC
-```
-
-## Input Format
-
-Each cell is encoded as a two-character token:
-
-- `F` for lock piece
-- `B` for junction piece
-- `V` for turn piece
-- `L` for straight connection piece
-
-Supported orientations:
-
-- `C` up
-- `B` down
-- `E` left
-- `D` right
-- `H` horizontal
-- `V` vertical
-
-## Testing
-
-Run the full regression suite:
+## Running Tests
 
 ```bash
 python -m pytest
 ```
 
-Or use the convenience script:
+GitHub Actions installs the package and runs the regression suite on supported
+Python versions.
 
-```bash
-./tests.sh
-```
+## Demo
 
-## Visualizer
+The visualizer uses green for fixed decisions, amber for constrained pieces,
+and dark placeholders for unresolved pieces.
 
-The repository includes an optional visualizer under [`visualizer/`](visualizer/) for rendering boards using the provided piece assets and generating showcase images for documentation.
+| Input | Solved |
+| --- | --- |
+| ![15x15 input](media/showcase/demo-input-15x15.png) | ![15x15 solution](media/showcase/demo-solved-15x15.png) |
 
-## Notes
+## Limitations
 
-- `search.py` and `utils.py` are preserved as course support files.
-- The main solver architecture was reorganized to isolate domain logic from the CLI entrypoint.
-- The current strategy prioritizes strong preprocessing before branching to reduce the search space.
+- Instances follow the original assignment's square-board assumptions.
+- The current implementation is optimized for the supplied puzzle format.
+- Search performance depends strongly on how much propagation resolves first.
+- `search.py` and `utils.py` are preserved course support files.
+
+## Roadmap
+
+- Publish runtime and expanded-node benchmarks by board size
+- Add property-based tests for generated valid boards
+- Expose solver statistics through the CLI
+- Package the visualizer as a reproducible demo command
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+Licensed under the [MIT License](LICENSE). Course-provided support files remain
+subject to their original terms.
