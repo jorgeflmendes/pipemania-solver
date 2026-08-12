@@ -10,13 +10,24 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
 
+[project.scripts]
+pipemania = "pipemania.cli:main"
+
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-timeout>=2.3"]
+dev = ["pytest>=8.0", "pytest-timeout>=2.3", "ruff>=0.16"]
 
 [tool.setuptools]
-packages = ["pipemania"]
+packages = ["pipemania", "support"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 timeout = 200
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+extend-exclude = ["support/search.py", "support/utils.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

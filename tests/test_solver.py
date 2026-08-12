@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-import pipe
+from pipemania.cli import main
 
 TESTS_DIR = Path(__file__).parent
 FIXTURES_DIR = TESTS_DIR / "fixtures"
@@ -22,7 +22,7 @@ def run_case(test_name: str) -> None:
     simulated_output = StringIO()
 
     with patch("sys.stdin", simulated_input), patch("sys.stdout", simulated_output):
-        pipe.main()
+        main()
 
     assert simulated_output.getvalue().strip() == expected_output
 

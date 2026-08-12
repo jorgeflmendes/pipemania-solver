@@ -1,187 +1,97 @@
-"""Low-level conversion and orientation helpers."""
+"""Pure functions for parsing pieces and reasoning about orientation domains."""
 
 from __future__ import annotations
 
-import numpy as np
-
 from .constants import (
-    DIRECTION_DOWN,
-    DIRECTION_LEFT,
-    DIRECTION_RIGHT,
-    DIRECTION_UP,
-    ORIENTATION_DOWN,
-    ORIENTATION_HORIZONTAL,
-    ORIENTATION_LEFT,
-    ORIENTATION_RIGHT,
-    ORIENTATION_UP,
-    ORIENTATION_VERTICAL,
-    TYPE_CONNECTION,
-    TYPE_JUNCTION,
-    TYPE_LOCK,
-    TYPE_TURN,
+    CARDINAL_ORIENTATIONS,
+    DOMAIN_BIT_BY_ORIENTATION,
+    OPEN_EDGES_BY_TYPE_AND_ORIENTATION,
+    Orientation,
+    PieceType,
 )
 
+PIECE_TYPE_BY_CODE = {
+    "F": PieceType.LOCK,
+    "B": PieceType.JUNCTION,
+    "V": PieceType.TURN,
+    "L": PieceType.CONNECTION,
+}
+CODE_BY_PIECE_TYPE = {
+    piece_type: code for code, piece_type in PIECE_TYPE_BY_CODE.items()
+}
 
-def piece_from_string(value: str) -> np.ndarray:
-    orientation = {
-        "C": ORIENTATION_UP,
-        "B": ORIENTATION_DOWN,
-        "E": ORIENTATION_LEFT,
-        "D": ORIENTATION_RIGHT,
-        "H": ORIENTATION_HORIZONTAL,
-        "V": ORIENTATION_VERTICAL,
-    }[value[1]]
-    piece_type = {
-        "F": TYPE_LOCK,
-        "B": TYPE_JUNCTION,
-        "V": TYPE_TURN,
-        "L": TYPE_CONNECTION,
-    }[value[0]]
-    return np.array([piece_type, orientation], dtype=np.uint8)
-
-
-def string_from_type(piece_type: np.uint8) -> str:
-    return {
-        TYPE_LOCK: "F",
-        TYPE_JUNCTION: "B",
-        TYPE_TURN: "V",
-        TYPE_CONNECTION: "L",
-    }[piece_type]
+ORIENTATION_BY_CODE = {
+    "C": Orientation.UP,
+    "B": Orientation.DOWN,
+    "E": Orientation.LEFT,
+    "D": Orientation.RIGHT,
+    "H": Orientation.HORIZONTAL,
+    "V": Orientation.VERTICAL,
+}
+CODE_BY_ORIENTATION = {
+    orientation: code for code, orientation in ORIENTATION_BY_CODE.items()
+}
 
 
-def string_from_orientation(orientation: np.uint8) -> str:
-    return {
-        ORIENTATION_UP: "C",
-        ORIENTATION_DOWN: "B",
-        ORIENTATION_LEFT: "E",
-        ORIENTATION_RIGHT: "D",
-        ORIENTATION_HORIZONTAL: "H",
-        ORIENTATION_VERTICAL: "V",
-    }[orientation]
+def piece_from_string(piece_code: str) -> tuple[PieceType, Orientation]:
+    """Parse a two-character assignment token such as ``"VC"`` or ``"LH"``."""
+    if len(piece_code) != 2:
+        raise ValueError(f"Invalid piece token: {piece_code!r}")
+    try:
+        return PIECE_TYPE_BY_CODE[piece_code[0]], ORIENTATION_BY_CODE[piece_code[1]]
+    except KeyError as error:
+        raise ValueError(f"Invalid piece token: {piece_code!r}") from error
 
 
-def directions_from_piece(
-    piece_type: np.uint8, piece_orientation: np.uint8
-) -> np.ndarray:
-    if piece_type == TYPE_JUNCTION:
-        return {
-            ORIENTATION_UP: np.array(
-                [DIRECTION_UP, DIRECTION_LEFT, DIRECTION_RIGHT], dtype=np.uint8
-            ),
-            ORIENTATION_LEFT: np.array(
-                [DIRECTION_UP, DIRECTION_LEFT, DIRECTION_DOWN], dtype=np.uint8
-            ),
-            ORIENTATION_RIGHT: np.array(
-                [DIRECTION_UP, DIRECTION_RIGHT, DIRECTION_DOWN], dtype=np.uint8
-            ),
-            ORIENTATION_DOWN: np.array(
-                [DIRECTION_LEFT, DIRECTION_RIGHT, DIRECTION_DOWN], dtype=np.uint8
-            ),
-        }[piece_orientation]
-    if piece_type == TYPE_LOCK:
-        return {
-            ORIENTATION_UP: np.array([DIRECTION_UP], dtype=np.uint8),
-            ORIENTATION_LEFT: np.array([DIRECTION_LEFT], dtype=np.uint8),
-            ORIENTATION_RIGHT: np.array([DIRECTION_RIGHT], dtype=np.uint8),
-            ORIENTATION_DOWN: np.array([DIRECTION_DOWN], dtype=np.uint8),
-        }[piece_orientation]
-    if piece_type == TYPE_TURN:
-        return {
-            ORIENTATION_UP: np.array([DIRECTION_UP, DIRECTION_LEFT], dtype=np.uint8),
-            ORIENTATION_LEFT: np.array(
-                [DIRECTION_LEFT, DIRECTION_DOWN], dtype=np.uint8
-            ),
-            ORIENTATION_RIGHT: np.array(
-                [DIRECTION_UP, DIRECTION_RIGHT], dtype=np.uint8
-            ),
-            ORIENTATION_DOWN: np.array(
-                [DIRECTION_RIGHT, DIRECTION_DOWN], dtype=np.uint8
-            ),
-        }[piece_orientation]
-    return {
-        ORIENTATION_VERTICAL: np.array([DIRECTION_UP, DIRECTION_DOWN], dtype=np.uint8),
-        ORIENTATION_HORIZONTAL: np.array(
-            [DIRECTION_LEFT, DIRECTION_RIGHT], dtype=np.uint8
-        ),
-    }[piece_orientation]
+def string_from_type(piece_type: PieceType | int) -> str:
+    """Return the one-character assignment code for a piece family."""
+    return CODE_BY_PIECE_TYPE[PieceType(piece_type)]
 
 
-def orientations_from_mask(mask: int) -> np.ndarray:
-    mapping = {
-        0b0000: [],
-        0b1000: [ORIENTATION_UP],
-        0b0100: [ORIENTATION_LEFT],
-        0b0010: [ORIENTATION_RIGHT],
-        0b0001: [ORIENTATION_DOWN],
-        0b0110: [ORIENTATION_LEFT, ORIENTATION_RIGHT],
-        0b1010: [ORIENTATION_UP, ORIENTATION_RIGHT],
-        0b0011: [ORIENTATION_RIGHT, ORIENTATION_DOWN],
-        0b1100: [ORIENTATION_UP, ORIENTATION_LEFT],
-        0b0101: [ORIENTATION_LEFT, ORIENTATION_DOWN],
-        0b1001: [ORIENTATION_UP, ORIENTATION_DOWN],
-        0b0111: [ORIENTATION_LEFT, ORIENTATION_RIGHT, ORIENTATION_DOWN],
-        0b1011: [ORIENTATION_UP, ORIENTATION_RIGHT, ORIENTATION_DOWN],
-        0b1101: [ORIENTATION_UP, ORIENTATION_LEFT, ORIENTATION_DOWN],
-        0b1110: [ORIENTATION_UP, ORIENTATION_LEFT, ORIENTATION_RIGHT],
-        0b1111: [ORIENTATION_UP, ORIENTATION_LEFT, ORIENTATION_RIGHT, ORIENTATION_DOWN],
-    }
-    return np.array(mapping[mask], dtype=np.uint8)
+def string_from_orientation(orientation: Orientation | int) -> str:
+    """Return the one-character assignment code for an orientation."""
+    return CODE_BY_ORIENTATION[Orientation(orientation)]
 
 
-def add_orientation(mask: int, orientation: np.uint8) -> int:
-    bit = {
-        ORIENTATION_UP: 0b1000,
-        ORIENTATION_LEFT: 0b0100,
-        ORIENTATION_RIGHT: 0b0010,
-        ORIENTATION_DOWN: 0b0001,
-    }[orientation]
-    return mask ^ bit
+def open_edge_mask(piece_type: PieceType | int, orientation: Orientation | int) -> int:
+    """Return the four-bit edge mask for an oriented piece."""
+    return OPEN_EDGES_BY_TYPE_AND_ORIENTATION[PieceType(piece_type)][
+        Orientation(orientation)
+    ]
 
 
-def remove_orientation(mask: int, orientation: np.uint8) -> int:
-    bit = {
-        ORIENTATION_UP: 0b0111,
-        ORIENTATION_LEFT: 0b1011,
-        ORIENTATION_RIGHT: 0b1101,
-        ORIENTATION_DOWN: 0b1110,
-    }[orientation]
-    return mask & bit
+def domain_from_orientations(*orientations: Orientation | int) -> int:
+    """Encode the supplied orientations as a compact bit domain."""
+    return sum(
+        DOMAIN_BIT_BY_ORIENTATION[Orientation(orientation)]
+        for orientation in orientations
+    )
 
 
-def intersect_mask(mask_a: int, mask_b: int) -> int:
-    return mask_a & mask_b
+def orientations_from_mask(domain_mask: int) -> tuple[Orientation, ...]:
+    """Decode a domain mask into its allowed orientations."""
+    return tuple(
+        orientation
+        for orientation in Orientation
+        if domain_mask & DOMAIN_BIT_BY_ORIENTATION[orientation]
+    )
 
 
-def inverse_direction(direction: np.uint8) -> np.uint8:
-    return {
-        DIRECTION_UP: DIRECTION_DOWN,
-        DIRECTION_LEFT: DIRECTION_RIGHT,
-        DIRECTION_RIGHT: DIRECTION_LEFT,
-        DIRECTION_DOWN: DIRECTION_UP,
-    }[direction]
+def add_orientation(domain_mask: int, orientation: Orientation | int) -> int:
+    """Add one orientation to a domain mask."""
+    return domain_mask | DOMAIN_BIT_BY_ORIENTATION[Orientation(orientation)]
 
 
-def is_unique_mask(mask: int) -> bool:
-    return mask in {0b1000, 0b0100, 0b0010, 0b0001}
+def remove_orientation(domain_mask: int, orientation: Orientation | int) -> int:
+    """Remove one orientation from a domain mask."""
+    return domain_mask & ~DOMAIN_BIT_BY_ORIENTATION[Orientation(orientation)]
 
 
-def count_orientations(mask: int) -> int:
-    if mask == 0:
-        return 4
-    count = 0
-    while mask:
-        count += mask & 1
-        mask >>= 1
-    return count
+def count_orientations(domain_mask: int) -> int:
+    """Return the number of allowed orientations; zero means unrestricted."""
+    return len(CARDINAL_ORIENTATIONS) if domain_mask == 0 else domain_mask.bit_count()
 
 
-def weighted_orientation_count(
-    mask: int, piece_type: np.uint8, _fixed_neighbors: np.uint8
-) -> float:
-    weight = {
-        TYPE_JUNCTION: 0.50,
-        TYPE_CONNECTION: 0.75,
-        TYPE_TURN: 0.75,
-        TYPE_LOCK: 0.95,
-    }[piece_type]
-    return count_orientations(mask) * weight
+def is_unique_mask(domain_mask: int) -> bool:
+    """Return whether a domain contains exactly one orientation."""
+    return domain_mask != 0 and domain_mask.bit_count() == 1
