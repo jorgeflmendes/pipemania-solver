@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <a href="#overview">Overview</a> Â·
-  <a href="#architecture">Architecture</a> Â·
-  <a href="#getting-started">Getting started</a> Â·
-  <a href="#running-tests">Tests</a> Â·
+  <a href="#overview">Overview</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#running-tests">Tests</a> ·
   <a href="#demo">Visual diagnostics</a>
 </p>
 
@@ -121,7 +121,7 @@ python -m scripts.generate_docs_images
 
 ## Project origins
 
-Developed for the **Artificial Intelligence** course at Instituto Superior TÃ©cnico, University of Lisbon.
+Developed for the **Artificial Intelligence** course at Instituto Superior Técnico, University of Lisbon.
 
 ## License
 
