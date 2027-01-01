@@ -1,46 +1,44 @@
-# PipeMania Solver
+<h1 align="center">PipeMania Solver</h1>
 
-> A constraint-propagation and state-space search solver with regression tests and visual diagnostics.
+<p align="center">
+  <strong>Constraint-propagation and state-space search solver for Pipe Mania puzzles.</strong>
+</p>
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
-[![CI](https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml/badge.svg)](https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<p align="center">
+  Combines boundary rules, AC-3 domain consistency, contradiction pruning, pytest regression fixtures, and visual board diagnostics.
+</p>
 
-PipeMania Solver models the Pipe Mania puzzle as a search problem. Local
-constraints and AC-3 domain consistency eliminate impossible orientations
-before branching, while compact board and problem abstractions keep the search
-logic testable and separate from the command-line interface.
+<p align="center">
+  <a href="https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml"><img src="https://github.com/jorgeflmendes/pipemania-solver/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0D9488" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-20201D" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/Method-AC--3%20%2B%20Search-20201D" alt="AC-3 and state-space search">
+</p>
 
-![AC-3 preprocessing pipeline](docs/assets/preprocessing-ac3-15x15.png)
+<p align="center">
+  <a href="#overview">Overview</a> Â·
+  <a href="#architecture">Architecture</a> Â·
+  <a href="#getting-started">Getting started</a> Â·
+  <a href="#running-tests">Tests</a> Â·
+  <a href="#demo">Visual diagnostics</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/preprocessing-ac3-15x15.png" alt="AC-3 preprocessing pipeline" width="100%">
+</p>
 
 ## Overview
 
-Given a square grid of pipe pieces, the solver rotates every piece so adjacent
-endpoints connect, no pipe exits the board, and the resulting network is
-leak-free. The implementation prioritizes deterministic preprocessing before
-state-space search to reduce the number of branches explored.
+Given a square grid of pipe pieces, PipeMania Solver rotates every piece so adjacent endpoints connect, no pipe exits the board, and the resulting network is leak-free. Deterministic local propagation and AC-3 arc consistency prune impossible orientations before state-space search branches on remaining ambiguous cells.
 
-The project demonstrates problem formulation, domain-specific constraint
-reasoning, search integration, regression testing, and reproducible visual
-diagnostics.
+## Key features
 
-## Academic Context
-
-This project was developed as part of the **Artificial Intelligence** course
-unit at **Instituto Superior Técnico, University of Lisbon**.
-
-This project explores search algorithms, state-space modelling, heuristic
-reasoning, and automated puzzle solving.
-
-## Key Features
-
-- Full orientation domains, including horizontal and vertical straight pieces
+- Full orientation domains across lock (`F`), junction (`B`), turn (`V`), and straight (`L`) pieces
 - Boundary, fixed-neighbor, and AC-3 adjacency consistency propagation
-- State-space search over unresolved orientations
-- Immediate empty-domain contradiction pruning
-- Compatibility CLI for standard-input assignment fixtures
-- Automated regression tests
-- Optional board visualizer and preprocessing diagnostics
+- Immediate empty-domain contradiction pruning during search
+- Compatibility CLI accepting standard-input puzzle fixtures
+- Automated pytest regression suite and Ruff checks in CI
+- Optional matplotlib/Pillow visualizer and preprocessing diagnostics
 
 ## Architecture
 
@@ -57,31 +55,13 @@ flowchart LR
     BOARD --> VIS["Optional visualizer"]
 ```
 
-`pipemania/constants.py` is the readable source of truth for piece rules;
-`pipemania/lookups.py` derives dense execution indexes from those rules;
-`pipemania/board.py` owns mutable state and propagation; and
-`pipemania/problem.py` owns search and final graph validation.
+`pipemania/constants.py` defines piece rules, `pipemania/lookups.py` derives dense runtime tables, `pipemania/board.py` owns mutable state and propagation, and `pipemania/problem.py` owns search and final graph validation. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the solver flow, domain
-model, search boundary, and diagnostics surface.
-
-## Tech Stack
-
-- Python 3.10+
-- NumPy
-- pytest
-- GitHub Actions
-
-## Repository Structure
+## Repository structure
 
 ```text
 .
-|-- pipemania/             # Solver package
-|   |-- constants.py        # Named puzzle vocabulary and piece rules
-|   |-- lookups.py          # Generated runtime indexes
-|   |-- logic.py            # Parsing and pure domain helpers
-|   |-- board.py            # Mutable board and propagation
-|   `-- problem.py          # Search and final validation
+|-- pipemania/             # Solver package (constants, lookups, logic, board, problem)
 |-- tests/
 |   |-- fixtures/          # Reference input/output cases
 |   `-- test_solver.py     # Regression suite
@@ -92,7 +72,7 @@ model, search boundary, and diagnostics surface.
 `-- pyproject.toml
 ```
 
-## Getting Started
+## Getting started
 
 ```bash
 git clone https://github.com/jorgeflmendes/pipemania-solver.git
@@ -100,58 +80,33 @@ cd pipemania-solver
 python -m pip install -e ".[dev]"
 ```
 
-Run the solver with a fixture:
+Run the solver against a fixture:
 
 ```bash
 python -m pipemania < tests/fixtures/inputs/test-01.txt
+# Or via the installed console entrypoint:
+pipemania < tests/fixtures/inputs/test-01.txt
 ```
 
-Each cell uses a two-character piece/orientation token. The supported piece
-families are lock (`F`), junction (`B`), turn (`V`), and straight (`L`).
-
-After installation, the equivalent command is `pipemania`.
-
-## Running Tests
+## Running tests
 
 ```bash
 python -m pytest
-# Equivalent helper for Unix-like shells:
-./scripts/test.sh
-```
-
-## Code Quality
-
-The maintained solver code is formatted and checked with Ruff. Course support
-files (`support/search.py` and `support/utils.py`) are deliberately excluded because they are
-kept unchanged for assignment compatibility.
-
-```bash
 python -m ruff check .
 python -m ruff format --check .
 ```
 
-Apply automatic safe lint fixes and formatting with:
-
-```bash
-python -m ruff check . --fix
-python -m ruff format .
-```
-
-GitHub Actions runs linting, formatting checks, and the regression suite on
-supported Python versions.
+`support/search.py` and `support/utils.py` are excluded from Ruff formatting to stay unchanged for assignment compatibility. GitHub Actions runs linting, formatting checks, and the pytest regression suite on Python 3.10 and 3.12.
 
 ## Demo
 
-The visualizer uses green for fixed pieces, amber for constrained domains, and
-dark placeholders for unresolved pieces. The pipeline image above is generated
-from `test-15x15`: AC-3 reduces the remaining ambiguous cells from 25 to 3,
-then search resolves the remaining decisions.
+The visualizer uses green for fixed pieces, amber for constrained domains, and dark placeholders for unresolved cells. On `test-15x15`, AC-3 reduces ambiguous cells from 25 to 3 before search resolves the rest:
 
 | Input | Solved |
 | --- | --- |
 | ![15x15 input](docs/assets/input-15x15-ac3.png) | ![15x15 solution](docs/assets/solved-15x15-ac3.png) |
 
-Regenerate the documentation images with the optional visualizer dependencies:
+Regenerate the images with:
 
 ```bash
 python -m pip install matplotlib pillow
@@ -160,20 +115,14 @@ python -m scripts.generate_docs_images
 
 ## Limitations
 
-- Instances follow the original assignment's square-board assumptions.
-- The current implementation is optimized for the supplied puzzle format.
-- Search performance depends strongly on the amount of domain pruning achieved
-  before branching.
-- `support/search.py` and `support/utils.py` are preserved course support files.
+- Assumes square puzzle grids following the original input token format.
+- Search time depends on how much domain pruning AC-3 achieves before branching.
+- `support/search.py` and `support/utils.py` are preserved course support modules.
 
-## Roadmap
+## Project origins
 
-- Publish runtime and expanded-node benchmarks by board size
-- Add property-based tests for generated valid boards
-- Expose solver statistics through the CLI
-- Add runtime and peak-memory benchmarks to the public report
+Developed for the **Artificial Intelligence** course at Instituto Superior TÃ©cnico, University of Lisbon.
 
 ## License
 
-Licensed under the [MIT License](LICENSE). Course-provided support files remain
-subject to their original terms.
+Licensed under the [MIT License](LICENSE). Course-provided support files remain subject to their original terms.
